@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitty BMI - โปรแกรมคำนวณดัชนีมวลกาย</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทยน่ารักๆ (Mali และ Kanit) -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mali:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'mali': ['Mali', 'cursive'],
+                        'kanit': ['Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        'choco-bg': '#6D4C3D',      /* สีพื้นหลังน้ำตาลช็อกโกแลตตามแบบร่าง */
+                        'choco-dark': '#4E342E',    /* สีน้ำตาลเข้มสำหรับเส้นขอบและเงา */
+                        'pastel-pink': '#FFB7C5',   /* สีหลัก: ชมพูพาสเทล */
+                        'pastel-pink-dark': '#FF8FA3',
+                        'pastel-yellow': '#FFF099', /* สีหลัก: เหลืองพาสเทล */
+                        'pastel-yellow-dark': '#FFE066',
+                        'cream-white': '#FFFDF9',   /* สีรอง: ขาวนวล */
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #6D4C3D;
+            /* ลายจุด Polka Dot สีเหลืองพาสเทลบนพื้นหลังสีน้ำตาล */
+            background-image: radial-gradient(rgba(255, 240, 153, 0.35) 20%, transparent 21%),
+                              radial-gradient(rgba(255, 240, 153, 0.35) 20%, transparent 21%);
+            background-size: 48px 48px;
+            background-position: 0 0, 24px 24px;
+        }
+        .font-title {
+            font-family: 'Mali', cursive;
+        }
+        /* เอฟเฟกต์เด้งดึ๋งสำหรับน้องแมว */
+        @keyframes floatCat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .cat-float {
+            animation: floatCat 3s ease-in-out infinite;
+        }
+        /* ซ่อนลูกศรในช่องกรอกตัวเลข */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-choco-dark flex flex-col justify-center items-center p-4 sm:p-6 selection:bg-pastel-pink selection:text-choco-dark">
+
+    <!-- หน้าปกต้อนรับ (Cover Screen) สุดคิวท์เข้ากับธีมเว็บ -->
+    <div id="cover-screen" class="fixed inset-0 z-40 flex flex-col justify-center items-center p-4 sm:p-6 transition-all duration-700 ease-in-out" style="background-color: #6D4C3D; background-image: radial-gradient(rgba(255, 240, 153, 0.35) 20%, transparent 21%), radial-gradient(rgba(255, 240, 153, 0.35) 20%, transparent 21%); background-size: 48px 48px; background-position: 0 0, 24px 24px;">
+        
+        <!-- กรอบการ์ดหน้าปกสีขาวนวลขอบน้ำตาลเข้ม -->
+        <div class="w-full max-w-lg bg-cream-white border-4 border-choco-dark rounded-[2.5rem] shadow-[0_12px_0_#4E342E] p-6 sm:p-10 text-center relative overflow-hidden">
+            
+            <!-- ของตกแต่งมุมหน้าปก -->
+            <div class="absolute top-4 left-5 text-2xl animate-bounce select-none">💗</div>
+            <div class="absolute top-4 right-5 text-2xl animate-pulse select-none">✨</div>
+            <div class="absolute bottom-4 left-6 text-xl opacity-70 select-none">🐾</div>
+            <div class="absolute bottom-4 right-6 text-xl opacity-70 select-none">🐾</div>
+
+            <!-- ป้ายต้อนรับเล็กๆ ด้านบน -->
+            <div class="inline-block bg-pastel-yellow border-2 border-choco-dark px-4 py-1 rounded-full text-xs sm:text-sm font-title font-bold text-choco-dark mb-4 shadow-xs">
+                🐱 ยินดีต้อนรับสู่โลกของน้องเหมียว 🐱
+            </div>
+
+            <!-- โลโก้ชื่อเว็บขนาดใหญ่ -->
+            <h1 class="font-title text-5xl sm:text-6xl font-bold tracking-wider mb-2 drop-shadow-[0_3px_0_#4E342E]">
+                <span class="text-pastel-pink-dark">Kitty</span> 
+                <span class="text-pastel-yellow-dark">BMI</span>
+            </h1>
+            <p class="font-kanit text-sm sm:text-base text-choco-dark/80 font-medium mb-6">
+                เช็กดัชนีมวลกายและสุขภาพง่ายๆ กับแก๊งแมวเหมียวสุดน่ารัก!
+            </p>
+
+            <!-- ภาพประกอบแก๊งแมว 3 ตัวบนหน้าปก (แมวส้ม, แมวขาวโบว์ชมพู, แมวดำ) -->
+            <div class="w-56 h-40 sm:w-64 sm:h-44 mx-auto mb-6 cat-float">
+                <svg viewBox="0 0 240 160" class="w-full h-full drop-shadow-md">
+                    <!-- วงกลมพื้นหลังพาสเทล -->
+                    <circle cx="120" cy="85" r="72" fill="#FFF099" opacity="0.55"/>
+                    <circle cx="120" cy="85" r="58" fill="#FFB7C5" opacity="0.35"/>
+
+                    <!-- 1. แมวส้ม (ซ้าย) -->
+                    <g transform="translate(15, 45) scale(0.8)">
+                        <polygon points="22,45 14,10 50,28" fill="#FDBA74" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="88,45 96,10 60,28" fill="#FDBA74" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <ellipse cx="55" cy="60" rx="42" ry="35" fill="#FDBA74" stroke="#4E342E" stroke-width="4"/>
+                        <path d="M 48 28 L 48 38 M 55 26 L 55 40 M 62 28 L 62 38" stroke="#C2410C" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="40" cy="56" r="4.5" fill="#4E342E"/>
+                        <circle cx="70" cy="56" r="4.5" fill="#4E342E"/>
+                        <ellipse cx="30" cy="65" rx="6" ry="3.5" fill="#FB7185" opacity="0.6"/>
+                        <ellipse cx="80" cy="65" rx="6" ry="3.5" fill="#FB7185" opacity="0.6"/>
+                        <path d="M 48 67 Q 55 73 62 67" fill="none" stroke="#4E342E" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 2. แมวดำ (ขวา) -->
+                    <g transform="translate(135, 45) scale(0.8)">
+                        <polygon points="22,45 14,10 50,28" fill="#3F3F46" stroke="#18181B" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="88,45 96,10 60,28" fill="#3F3F46" stroke="#18181B" stroke-width="4" stroke-linejoin="round"/>
+                        <ellipse cx="55" cy="60" rx="42" ry="35" fill="#3F3F46" stroke="#18181B" stroke-width="4"/>
+                        <circle cx="40" cy="56" r="5" fill="#FEF08A"/>
+                        <circle cx="40" cy="56" r="2" fill="#18181B"/>
+                        <circle cx="70" cy="56" r="5" fill="#FEF08A"/>
+                        <circle cx="70" cy="56" r="2" fill="#18181B"/>
+                        <path d="M 48 67 Q 55 73 62 67" fill="none" stroke="#FFB7C5" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 3. แมวขาวโบว์ชมพู (ตรงกลางเด่นสุด) -->
+                    <g transform="translate(65, 48)">
+                        <polygon points="22,45 12,8 50,28" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="25,40 19,17 43,29" fill="#FFB7C5"/>
+                        <polygon points="88,45 98,8 60,28" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="85,40 91,17 67,29" fill="#FFB7C5"/>
+                        <ellipse cx="55" cy="62" rx="45" ry="38" fill="#FFFDF9" stroke="#4E342E" stroke-width="4"/>
+                        <!-- โบว์ชมพู -->
+                        <g transform="translate(82, 22) rotate(18)">
+                            <polygon points="0,0 -13,-9 -13,9" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                            <polygon points="0,0 13,-9 13,9" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                            <circle cx="0" cy="0" r="4" fill="#FFF099" stroke="#4E342E" stroke-width="2"/>
+                        </g>
+                        <!-- ตายิ้มน่ารัก -->
+                        <path d="M 34 58 Q 41 49 48 58" fill="none" stroke="#4E342E" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 62 58 Q 69 49 76 58" fill="none" stroke="#4E342E" stroke-width="3.5" stroke-linecap="round"/>
+                        <!-- แก้มชมพู -->
+                        <ellipse cx="30" cy="67" rx="6.5" ry="4" fill="#FFB7C5" opacity="0.85"/>
+                        <ellipse cx="80" cy="67" rx="6.5" ry="4" fill="#FFB7C5" opacity="0.85"/>
+                        <!-- จมูกและปาก -->
+                        <polygon points="52,64 58,64 55,68" fill="#FF8FA3"/>
+                        <path d="M 47 71 Q 51 76 55 70 Q 59 76 63 71" fill="none" stroke="#4E342E" stroke-width="2.8" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- ปุ่มกดเข้าสู่หน้าคำนวณ -->
+            <button type="button" onclick="enterApp()" 
+                class="w-full sm:w-auto min-w-[220px] bg-gradient-to-r from-pastel-pink via-pastel-pink-dark to-pastel-pink hover:from-pastel-pink-dark hover:to-pink-400 text-choco-dark font-title font-bold text-xl sm:text-2xl py-3.5 px-8 rounded-2xl border-3 border-choco-dark shadow-[0_6px_0_#4E342E] active:translate-y-1.5 active:shadow-none transition-all inline-flex items-center justify-center gap-3 cursor-pointer group">
+                <span>เข้าสู่โปรแกรม</span>
+                <span class="text-2xl group-hover:scale-125 transition-transform">🐾</span>
+            </button>
+
+            <p class="text-[11px] text-choco-dark/50 mt-5">
+                ออกแบบสำหรับมือถือทั้งแนวตั้งและแนวนอน • Physics Health Tech
+            </p>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือนแบบน่ารัก (แทนการใช้ alert) -->
+    <div id="toast-alert" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 transition-all duration-300 opacity-0 pointer-events-none scale-90">
+        <div class="bg-cream-white border-4 border-pastel-pink-dark rounded-2xl shadow-xl px-5 py-3 flex items-center gap-3 max-w-xs sm:max-w-md">
+            <span class="text-2xl">😿</span>
+            <div>
+                <h4 class="font-title font-bold text-pink-600 text-sm">เมี๊ยว! ข้อมูลไม่ถูกต้อง</h4>
+                <p id="toast-message" class="text-xs sm:text-sm text-choco-dark">กรุณากรอกน้ำหนักและส่วนสูงให้ครบถ้วนนะ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- คอนเทนเนอร์หลักของแอป (รองรับทั้งแนวตั้งและแนวนอนตามแบบร่าง) -->
+    <main class="w-full max-w-4xl bg-choco-bg/95 border-4 border-choco-dark rounded-[2rem] shadow-2xl p-5 sm:p-8 relative overflow-hidden">
+        
+        <!-- ของตกแต่งมุมหน้าจอ (หัวใจและรอยเท้าแมวตามภาพวาด) -->
+        <div class="absolute top-3 left-4 text-pastel-pink opacity-80 text-xl select-none">💗</div>
+        <div class="absolute top-4 right-5 text-pastel-yellow opacity-80 text-xl select-none">🐾</div>
+        <div class="absolute bottom-3 left-5 text-pastel-yellow opacity-80 text-lg select-none">✨</div>
+
+        <!-- ส่วนหัวข้อ (Header: Kitty BMI สีชมพูสลับเหลืองพาสเทลตามภาพวาด) -->
+        <header class="text-center mb-6 sm:mb-8 relative z-10">
+            <div class="inline-flex items-center justify-center gap-2 bg-choco-dark/40 px-6 py-2 rounded-full border-2 border-pastel-yellow/50 shadow-inner">
+                <h1 class="font-title text-3xl sm:text-5xl font-bold tracking-wider drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]">
+                    <span class="text-pastel-pink">Kitty</span> 
+                    <span class="text-pastel-yellow">BMI</span>
+                </h1>
+                <span class="text-2xl sm:text-3xl animate-pulse">💖</span>
+            </div>
+            <div class="mt-2 flex items-center justify-center gap-3">
+                <p class="text-cream-white/90 text-xs sm:text-sm font-light">คำนวณดัชนีมวลกายกับแก๊งน้องเหมียวสุดคิวท์</p>
+                <button type="button" onclick="showCover()" class="text-[11px] bg-pastel-yellow/90 hover:bg-pastel-yellow text-choco-dark font-bold px-2.5 py-0.5 rounded-full border border-choco-dark transition-transform active:scale-95 cursor-pointer">
+                    🏠 หน้าปก
+                </button>
+            </div>
+        </header>
+
+        <!-- เลย์เอาต์หลัก: แนวตั้ง (1 คอลัมน์) / แนวนอนบนจอใหญ่หรือหมุนจอ (2 คอลัมน์แบ่งเส้นประตรงกลางตามแบบร่าง) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-6 items-stretch relative">
+            
+            <!-- เส้นประตกแต่งตรงกลางเมื่ออยู่ในโหมดแนวนอน (Landscape) -->
+            <div class="hidden md:flex flex-col justify-around items-center absolute left-1/2 top-4 bottom-4 -translate-x-1/2 z-0 pointer-events-none">
+                <span class="w-2.5 h-2.5 rounded-full bg-pastel-yellow/60"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-pastel-pink/60"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-pastel-yellow/60"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-pastel-pink/60"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-pastel-yellow/60"></span>
+            </div>
+
+            <!-- ฝั่งซ้าย: ส่วนกรอกข้อมูล (มีน้องแมวขาวผูกโบว์ชมพูเกาะขอบกล่องด้านบนตามแบบร่าง) -->
+            <section class="flex flex-col justify-center mt-8 md:mt-6 relative">
+                
+                <!-- SVG น้องแมวขาวผูกโบว์ชมพูเกาะขอบกล่อง (ตามภาพวาดด้านซ้าย) -->
+                <div class="w-28 h-20 mx-auto -mb-3 z-20 cat-float pointer-events-none">
+                    <svg viewBox="0 0 140 100" class="w-full h-full drop-shadow-md">
+                        <!-- หูซ้าย -->
+                        <polygon points="30,45 22,12 52,30" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="32,40 27,20 46,31" fill="#FFB7C5"/>
+                        <!-- หูขวา -->
+                        <polygon points="110,45 118,12 88,30" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                        <polygon points="108,40 113,20 94,31" fill="#FFB7C5"/>
+                        <!-- หัวแมว -->
+                        <ellipse cx="70" cy="58" rx="46" ry="36" fill="#FFFDF9" stroke="#4E342E" stroke-width="4"/>
+                        <!-- โบว์ชมพูที่หูขวา -->
+                        <g transform="translate(96, 22) rotate(20)">
+                            <polygon points="0,0 -12,-8 -12,8" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                            <polygon points="0,0 12,-8 12,8" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                            <circle cx="0" cy="0" r="4" fill="#FFF099" stroke="#4E342E" stroke-width="2"/>
+                        </g>
+                        <!-- ตา (ขยิบตา 1 ข้างตามแบบร่าง) -->
+                        <circle cx="52" cy="55" r="4.5" fill="#4E342E"/>
+                        <circle cx="53.5" cy="53.5" r="1.5" fill="#FFFFFF"/>
+                        <path d="M 82 55 L 92 50 M 82 55 L 92 60" stroke="#4E342E" stroke-width="3.5" stroke-linecap="round"/>
+                        <!-- แก้มชมพู -->
+                        <ellipse cx="42" cy="64" rx="6" ry="3.5" fill="#FFB7C5" opacity="0.8"/>
+                        <ellipse cx="98" cy="64" rx="6" ry="3.5" fill="#FFB7C5" opacity="0.8"/>
+                        <!-- จมูกและปากแมว -->
+                        <polygon points="67,61 73,61 70,65" fill="#FF8FA3"/>
+                        <path d="M 62 68 Q 66 72 70 66 Q 74 72 78 68" fill="none" stroke="#4E342E" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- อุ้งเท้าเกาะขอบกล่อง -->
+                        <ellipse cx="42" cy="88" rx="11" ry="8" fill="#FFFDF9" stroke="#4E342E" stroke-width="3.5"/>
+                        <path d="M 39 85 L 39 91 M 45 85 L 45 91" stroke="#4E342E" stroke-width="2" stroke-linecap="round"/>
+                        <ellipse cx="98" cy="88" rx="11" ry="8" fill="#FFFDF9" stroke="#4E342E" stroke-width="3.5"/>
+                        <path d="M 95 85 L 95 91 M 101 85 L 101 91" stroke="#4E342E" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+
+                <!-- กล่องสีขาวนวลสำหรับกรอกข้อมูล -->
+                <div class="bg-cream-white rounded-3xl p-5 sm:p-6 border-4 border-choco-dark shadow-[0_6px_0_#4E342E] relative z-10">
+                    <div class="space-y-4">
+                        <!-- ช่องกรอกน้ำหนัก -->
+                        <div>
+                            <label for="weight" class="flex items-center justify-between font-title font-bold text-choco-dark text-base sm:text-lg mb-1.5">
+                                <span class="flex items-center gap-1.5">⚖️ น้ำหนัก (Weight)</span>
+                                <span class="text-xs font-kanit font-normal bg-pastel-yellow px-2.5 py-0.5 rounded-full border border-choco-dark/20">กิโลกรัม (kg)</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" id="weight" step="0.1" min="1" max="500" placeholder="เช่น 52.5" 
+                                    class="w-full bg-pastel-yellow/30 border-2 border-choco-dark/30 focus:border-pastel-pink-dark focus:bg-white rounded-2xl px-4 py-3 text-lg font-semibold text-choco-dark outline-none transition-all placeholder:text-choco-dark/40">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-choco-dark/60">kg</span>
+                            </div>
+                        </div>
+
+                        <!-- ช่องกรอกส่วนสูง -->
+                        <div>
+                            <label for="height" class="flex items-center justify-between font-title font-bold text-choco-dark text-base sm:text-lg mb-1.5">
+                                <span class="flex items-center gap-1.5">📏 ส่วนสูง (Height)</span>
+                                <span class="text-xs font-kanit font-normal bg-pastel-pink/50 px-2.5 py-0.5 rounded-full border border-choco-dark/20">เซนติเมตร (cm)</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" id="height" step="0.1" min="30" max="300" placeholder="เช่น 160" 
+                                    class="w-full bg-pastel-pink/20 border-2 border-choco-dark/30 focus:border-pastel-pink-dark focus:bg-white rounded-2xl px-4 py-3 text-lg font-semibold text-choco-dark outline-none transition-all placeholder:text-choco-dark/40">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-choco-dark/60">cm</span>
+                            </div>
+                        </div>
+
+                        <!-- ปุ่มเริ่มคำนวณ (วางเยื้องขวา/เต็มความกว้างตามแบบร่าง) -->
+                        <div class="pt-2 flex items-center justify-between gap-3">
+                            <button type="button" onclick="resetForm()" title="ล้างข้อมูล"
+                                class="p-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-choco-dark/70 border-2 border-choco-dark/20 transition-all active:scale-95">
+                                🔄
+                            </button>
+                            <button type="button" id="calculate-btn" onclick="calculateBMI()" 
+                                class="flex-1 bg-gradient-to-r from-pastel-pink to-pastel-pink-dark hover:from-pastel-pink-dark hover:to-pink-400 text-choco-dark font-title font-bold text-lg sm:text-xl py-3 px-6 rounded-2xl border-2 border-choco-dark shadow-[0_4px_0_#4E342E] active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <span>เริ่มคำนวณ</span>
+                                <span class="text-xl">🐾</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ฝั่งขวา: ส่วนแสดงผลลัพธ์ (Your BMI กล่องสีขาวนวลพร้อมน้องแมวมุมขวาล่างตามแบบร่าง) -->
+            <section class="flex flex-col justify-center relative">
+                <div class="bg-cream-white rounded-3xl p-5 sm:p-6 border-4 border-choco-dark shadow-[0_6px_0_#4E342E] h-full flex flex-col justify-between relative overflow-hidden">
+                    
+                    <!-- หัวข้อกล่องผลลัพธ์ -->
+                    <div class="flex items-center justify-between border-b-2 border-dashed border-choco-dark/20 pb-2 mb-3">
+                        <h2 class="font-title font-bold text-xl sm:text-2xl text-choco-dark flex items-center gap-2">
+                            <span>Your BMI</span>
+                            <span class="text-pastel-pink-dark">♥</span>
+                        </h2>
+                        <span id="status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-pastel-yellow text-choco-dark border border-choco-dark/20">
+                            รอคำนวณ...
+                        </span>
+                    </div>
+
+                    <!-- พื้นที่แสดงผลลัพธ์ (ตัวเลข + รูปภาพน้องแมว + ข้อความ) -->
+                    <div id="result-content" class="flex-1 flex flex-col items-center justify-center text-center my-2">
+                        
+                        <!-- รูปภาพน้องแมวเปลี่ยนไปตามเกณฑ์ BMI (SVG วาดสดน่ารักๆ) -->
+                        <div id="cat-avatar-container" class="w-32 h-32 sm:w-36 sm:h-36 mb-2 flex items-center justify-center transition-all duration-500">
+                            <!-- ค่าเริ่มต้น: แก๊งแมวต้อนรับ -->
+                            <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                                <!-- พื้นหลังวงกลมพาสเทล -->
+                                <circle cx="80" cy="85" r="65" fill="#FFF099" opacity="0.6"/>
+                                <!-- แมวส้ม (ซ้ายหลัง) -->
+                                <g transform="translate(20, 45) scale(0.65)">
+                                    <polygon points="20,40 15,10 45,25" fill="#FFB347" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                                    <polygon points="80,40 85,10 55,25" fill="#FFB347" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                                    <ellipse cx="50" cy="55" rx="38" ry="32" fill="#FFB347" stroke="#4E342E" stroke-width="4"/>
+                                    <circle cx="38" cy="52" r="4" fill="#4E342E"/>
+                                    <circle cx="62" cy="52" r="4" fill="#4E342E"/>
+                                    <path d="M 45 60 Q 50 65 55 60" fill="none" stroke="#4E342E" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                                <!-- แมวดำ (ขวาหลัง) -->
+                                <g transform="translate(75, 45) scale(0.65)">
+                                    <polygon points="20,40 15,10 45,25" fill="#4A4A4A" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round"/>
+                                    <polygon points="80,40 85,10 55,25" fill="#4A4A4A" stroke="#2D2D2D" stroke-width="4" stroke-linejoin="round"/>
+                                    <ellipse cx="50" cy="55" rx="38" ry="32" fill="#4A4A4A" stroke="#2D2D2D" stroke-width="4"/>
+                                    <circle cx="38" cy="52" r="4.5" fill="#FFF099"/>
+                                    <circle cx="62" cy="52" r="4.5" fill="#FFF099"/>
+                                    <path d="M 45 60 Q 50 65 55 60" fill="none" stroke="#FFB7C5" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                                <!-- แมวขาวโบว์ชมพู (ตรงกลางหน้า) -->
+                                <g transform="translate(30, 55)">
+                                    <polygon points="20,40 12,8 45,25" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                                    <polygon points="80,40 88,8 55,25" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                                    <ellipse cx="50" cy="55" rx="40" ry="34" fill="#FFFDF9" stroke="#4E342E" stroke-width="4"/>
+                                    <!-- โบว์ชมพู -->
+                                    <polygon points="75,20 65,13 65,27" fill="#FF8FA3" stroke="#4E342E" stroke-width="2"/>
+                                    <polygon points="75,20 85,13 85,27" fill="#FF8FA3" stroke="#4E342E" stroke-width="2"/>
+                                    <circle cx="36" cy="52" r="4.5" fill="#4E342E"/>
+                                    <circle cx="64" cy="52" r="4.5" fill="#4E342E"/>
+                                    <ellipse cx="28" cy="60" rx="5" ry="3" fill="#FFB7C5"/>
+                                    <ellipse cx="72" cy="60" rx="5" ry="3" fill="#FFB7C5"/>
+                                    <path d="M 43 62 Q 46.5 67 50 61 Q 53.5 67 57 62" fill="none" stroke="#4E342E" stroke-width="2.5" stroke-linecap="round"/>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- ตัวเลข BMI ทศนิยม 2 ตำแหน่ง -->
+                        <div class="my-1">
+                            <span id="bmi-value" class="font-title text-4xl sm:text-5xl font-bold text-choco-dark tracking-tight">--.--</span>
+                            <span class="text-xs text-choco-dark/60 block">kg/m²</span>
+                        </div>
+
+                        <!-- ข้อความเกณฑ์และคำอธิบายผลลัพธ์ -->
+                        <h3 id="bmi-category" class="font-title font-bold text-lg sm:text-xl text-pink-600 mt-1">
+                            พร้อมคำนวณแล้วเมี๊ยว!
+                        </h3>
+                        <p id="bmi-description" class="text-xs sm:text-sm text-choco-dark/80 mt-1 px-2 leading-relaxed">
+                            กรอกน้ำหนักและส่วนสูงด้านซ้าย แล้วกดปุ่ม <strong class="text-pink-600">"เริ่มคำนวณ"</strong> เพื่อดูผลลัพธ์สุขภาพของคุณได้เลย
+                        </p>
+                    </div>
+
+                    <!-- แถบสีแสดงระดับค่า BMI (BMI Color Bar Gauge) -->
+                    <div class="mt-4 pt-3 border-t-2 border-dashed border-choco-dark/20">
+                        <div class="flex justify-between text-[10px] sm:text-xs font-bold text-choco-dark/70 mb-1">
+                            <span>ผอม</span>
+                            <span>สมส่วน</span>
+                            <span>ท้วม</span>
+                            <span>อ้วน</span>
+                            <span>อ้วนมาก</span>
+                        </div>
+                        <!-- แถบสี 5 ระดับ -->
+                        <div class="relative h-4 w-full rounded-full overflow-hidden flex border-2 border-choco-dark shadow-inner bg-gray-200">
+                            <div class="w-1/5 bg-sky-300 h-full" title="น้อยกว่า 18.5 : น้ำหนักน้อย/ผอม"></div>
+                            <div class="w-1/5 bg-emerald-300 h-full" title="18.5 - 22.9 : ปกติ (สมส่วน)"></div>
+                            <div class="w-1/5 bg-pastel-yellow-dark h-full" title="23.0 - 24.9 : ท้วม / โรคอ้วนระดับ 1"></div>
+                            <div class="w-1/5 bg-orange-300 h-full" title="25.0 - 29.9 : อ้วน / โรคอ้วนระดับ 2"></div>
+                            <div class="w-1/5 bg-rose-400 h-full" title="30.0 ขึ้นไป : อ้วนมาก / โรคอ้วนระดับ 3"></div>
+                        </div>
+                        <!-- ตัวชี้ตำแหน่งบนแถบสี (หัวใจ/อุ้งเท้าแมว) -->
+                        <div class="relative w-full h-5 mt-0.5">
+                            <div id="bmi-pointer" class="absolute top-0 left-0 -translate-x-1/2 transition-all duration-700 ease-out opacity-0 flex flex-col items-center">
+                                <span class="text-xs leading-none text-choco-dark">▲</span>
+                                <span class="text-[10px] font-bold bg-choco-dark text-cream-white px-1.5 rounded">คุณ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มเปิดดูตารางเกณฑ์ BMI ทั้งหมด -->
+                    <button type="button" onclick="toggleModal(true)" class="mt-1 w-full text-center text-xs font-semibold text-choco-dark/70 hover:text-pink-600 underline decoration-dotted transition-colors cursor-pointer">
+                        📋 ดูตารางเกณฑ์มาตรฐาน BMI (สำหรับคนเอเชีย)
+                    </button>
+
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- หน้าต่าง Modal แสดงตารางเกณฑ์ BMI พร้อมคำอธิบายอย่างละเอียด -->
+    <div id="criteria-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-cream-white border-4 border-choco-dark rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between border-b-2 border-pastel-pink pb-3 mb-4">
+                <h3 class="font-title font-bold text-xl text-choco-dark flex items-center gap-2">
+                    <span>🐱</span> เกณฑ์มาตรฐานค่า BMI
+                </h3>
+                <button onclick="toggleModal(false)" class="w-8 h-8 rounded-full bg-pastel-pink/50 hover:bg-pastel-pink text-choco-dark font-bold flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            
+            <div class="space-y-2.5 text-xs sm:text-sm">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-sky-100 border border-sky-300">
+                    <div>
+                        <span class="font-bold text-sky-900 block">น้อยกว่า 18.50</span>
+                        <span class="text-sky-700 text-xs">น้ำหนักน้อย / ผอม (แมวขาวตัวเล็ก)</span>
+                    </div>
+                    <span class="text-xl">🤍</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-100 border border-emerald-300">
+                    <div>
+                        <span class="font-bold text-emerald-900 block">18.50 - 22.90</span>
+                        <span class="text-emerald-700 text-xs">ปกติ / สมส่วน (แมวสามสีสุขภาพดี)</span>
+                    </div>
+                    <span class="text-xl">💚</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-yellow-100 border border-yellow-300">
+                    <div>
+                        <span class="font-bold text-yellow-900 block">23.00 - 24.90</span>
+                        <span class="text-yellow-700 text-xs">ท้วม / เริ่มอ้วน (แมวส้มจ้ำม่ำ)</span>
+                    </div>
+                    <span class="text-xl">🧡</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-orange-100 border border-orange-300">
+                    <div>
+                        <span class="font-bold text-orange-900 block">25.00 - 29.90</span>
+                        <span class="text-orange-700 text-xs">อ้วน / โรคอ้วนระดับ 1 (แมวดำอ้วนกลม)</span>
+                    </div>
+                    <span class="text-xl">🖤</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-100 border border-rose-300">
+                    <div>
+                        <span class="font-bold text-rose-900 block">30.00 ขึ้นไป</span>
+                        <span class="text-rose-700 text-xs">อ้วนมาก / โรคอ้วนระดับ 2 (แมวยักษ์บิ๊กเบิ้ม)</span>
+                    </div>
+                    <span class="text-xl">❤️</span>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-choco-dark/60 mt-4 text-center">
+                *หมายเหตุ: ค่า BMI เป็นตัวชี้วัดเบื้องต้นสำหรับผู้ใหญ่ ไม่ใช่การวินิจฉัยทางการแพทย์
+            </p>
+        </div>
+    </div>
+
+    <!-- JavaScript สำหรับคำนวณ BMI และจัดการหน้าจอ -->
+    <script>
+        // ฟังก์ชันเปิด/ปิดหน้าปกต้อนรับ
+        function enterApp() {
+            const cover = document.getElementById('cover-screen');
+            cover.classList.add('opacity-0', '-translate-y-full', 'pointer-events-none');
+        }
+
+        function showCover() {
+            const cover = document.getElementById('cover-screen');
+            cover.classList.remove('opacity-0', '-translate-y-full', 'pointer-events-none');
+        }
+
+        // ฟังก์ชันแสดงการแจ้งเตือนเมื่อข้อมูลไม่ถูกต้อง
+        let toastTimeout;
+        function showAlert(message) {
+            const toast = document.getElementById('toast-alert');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+            
+            toast.classList.remove('opacity-0', 'scale-90', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'scale-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'scale-100');
+                toast.classList.add('opacity-0', 'scale-90', 'pointer-events-none');
+            }, 3500);
+        }
+
+        // คลังรูปภาพการ์ตูนน้องแมว SVG สำหรับแต่ละเกณฑ์ BMI
+        const catSVGs = {
+            // 1. ผอม (< 18.5) : น้องแมวขาวผอมเพรียว
+            underweight: `
+                <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                    <circle cx="80" cy="80" r="68" fill="#E0F2FE"/>
+                    <polygon points="48,55 40,20 70,38" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="112,55 120,20 90,38" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="78" rx="36" ry="38" fill="#FFFDF9" stroke="#4E342E" stroke-width="4"/>
+                    <!-- ตาโตอ้อนๆ -->
+                    <circle cx="66" cy="74" r="5" fill="#4E342E"/>
+                    <circle cx="67.5" cy="72.5" r="2" fill="#FFF"/>
+                    <circle cx="94" cy="74" r="5" fill="#4E342E"/>
+                    <circle cx="95.5" cy="72.5" r="2" fill="#FFF"/>
+                    <!-- ปากรูปตัว o หิวอาหาร -->
+                    <ellipse cx="80" cy="88" rx="4" ry="5" fill="#FFB7C5" stroke="#4E342E" stroke-width="2.5"/>
+                    <!-- ชามอาหารปลา -->
+                    <path d="M 55 130 L 105 130 L 112 145 L 48 145 Z" fill="#7DD3FC" stroke="#4E342E" stroke-width="3" stroke-linejoin="round"/>
+                    <text x="80" y="141" font-size="10" font-weight="bold" fill="#4E342E" text-anchor="middle">หม่ำๆ</text>
+                </svg>
+            `,
+            // 2. สมส่วน (18.5 - 22.9) : น้องแมวขาวโบว์ชมพูยิ้มสดใส
+            normal: `
+                <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                    <circle cx="80" cy="80" r="68" fill="#D1FAE5"/>
+                    <polygon points="40,55 30,18 68,36" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="120,55 130,18 92,36" fill="#FFFDF9" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="80" rx="46" ry="40" fill="#FFFDF9" stroke="#4E342E" stroke-width="4"/>
+                    <!-- โบว์ชมพู -->
+                    <polygon points="112,32 100,22 100,42" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5"/>
+                    <polygon points="112,32 124,22 124,42" fill="#FF8FA3" stroke="#4E342E" stroke-width="2.5"/>
+                    <circle cx="112" cy="32" r="4" fill="#FFF099" stroke="#4E342E" stroke-width="2"/>
+                    <!-- ตายิ้มโค้ง -->
+                    <path d="M 56 76 Q 64 66 72 76" fill="none" stroke="#4E342E" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M 88 76 Q 96 66 104 76" fill="none" stroke="#4E342E" stroke-width="4" stroke-linecap="round"/>
+                    <ellipse cx="52" cy="86" rx="7" ry="4" fill="#FFB7C5"/>
+                    <ellipse cx="108" cy="86" rx="7" ry="4" fill="#FFB7C5"/>
+                    <path d="M 72 88 Q 76 94 80 87 Q 84 94 88 88" fill="none" stroke="#4E342E" stroke-width="3" stroke-linecap="round"/>
+                    <text x="130" y="55" font-size="20">✨</text>
+                    <text x="22" y="110" font-size="18">💖</text>
+                </svg>
+            `,
+            // 3. ท้วม (23.0 - 24.9) : น้องแมวส้มแก้มยุ้ย
+            overweight: `
+                <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                    <circle cx="80" cy="80" r="68" fill="#FEF08A"/>
+                    <polygon points="36,55 26,20 65,36" fill="#FDBA74" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="124,55 134,20 95,36" fill="#FDBA74" stroke="#4E342E" stroke-width="4" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="84" rx="52" ry="44" fill="#FDBA74" stroke="#4E342E" stroke-width="4"/>
+                    <!-- ลายหน้าผากแมวส้ม -->
+                    <path d="M 72 44 L 72 54 M 80 42 L 80 56 M 88 44 L 88 54" stroke="#C2410C" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="62" cy="80" r="4.5" fill="#4E342E"/>
+                    <circle cx="98" cy="80" r="4.5" fill="#4E342E"/>
+                    <ellipse cx="48" cy="90" rx="8" ry="5" fill="#FB7185" opacity="0.6"/>
+                    <ellipse cx="112" cy="90" rx="8" ry="5" fill="#FB7185" opacity="0.6"/>
+                    <path d="M 73 92 Q 80 98 87 92" fill="none" stroke="#4E342E" stroke-width="3" stroke-linecap="round"/>
+                    <text x="125" y="45" font-size="18">🐟</text>
+                </svg>
+            `,
+            // 4. อ้วน (25.0 - 29.9) : น้องแมวดำกลมปุ๊ก
+            obese1: `
+                <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                    <circle cx="80" cy="80" r="68" fill="#FFEDD5"/>
+                    <polygon points="34,55 24,22 64,38" fill="#3F3F46" stroke="#18181B" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="126,55 136,22 96,38" fill="#3F3F46" stroke="#18181B" stroke-width="4" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="86" rx="56" ry="46" fill="#3F3F46" stroke="#18181B" stroke-width="4"/>
+                    <!-- ตาเหลืองกลมโต -->
+                    <circle cx="60" cy="80" r="6" fill="#FEF08A"/>
+                    <circle cx="60" cy="80" r="2.5" fill="#18181B"/>
+                    <circle cx="100" cy="80" r="6" fill="#FEF08A"/>
+                    <circle cx="100" cy="80" r="2.5" fill="#18181B"/>
+                    <!-- หยดเหงื่อ -->
+                    <path d="M 122 65 Q 127 75 122 78 Q 117 75 122 65" fill="#38BDF8"/>
+                    <path d="M 72 95 Q 80 90 88 95" fill="none" stroke="#FFB7C5" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            `,
+            // 5. อ้วนมาก (>= 30.0) : น้องแมวอ้วนบิ๊กเบิ้มต้องออกกำลังกาย
+            obese2: `
+                <svg viewBox="0 0 160 160" class="w-full h-full cat-float">
+                    <circle cx="80" cy="80" r="68" fill="#FFE4E6"/>
+                    <polygon points="32,55 22,24 62,40" fill="#9CA3AF" stroke="#374151" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="128,55 138,24 98,40" fill="#9CA3AF" stroke="#374151" stroke-width="4" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="88" rx="60" ry="48" fill="#9CA3AF" stroke="#374151" stroke-width="4"/>
+                    <!-- ผ้าคาดหัวออกกำลังกาย -->
+                    <path d="M 28 65 Q 80 58 132 65" fill="none" stroke="#F43F5E" stroke-width="8"/>
+                    <!-- ตา > < -->
+                    <path d="M 52 78 L 64 83 L 52 88" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M 108 78 L 96 83 L 108 88" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <ellipse cx="80" cy="98" rx="6" ry="5" fill="#FDA4AF" stroke="#374151" stroke-width="2.5"/>
+                    <text x="122" y="45" font-size="20">💦</text>
+                </svg>
+            `
+        };
+
+        // ฟังก์ชันหลักในการคำนวณ BMI
+        function calculateBMI() {
+            const weightInput = document.getElementById('weight').value.trim();
+            const heightInput = document.getElementById('height').value.trim();
+
+            // 1. ตรวจสอบความถูกต้องของข้อมูล (Validation)
+            if (weightInput === '' || heightInput === '') {
+                showAlert('กรุณากรอกทั้งน้ำหนักและส่วนสูงให้ครบก่อนนะเมี๊ยว!');
+                return;
+            }
+
+            const weight = parseFloat(weightInput);
+            const heightCm = parseFloat(heightInput);
+
+            if (isNaN(weight) || isNaN(heightCm) || weight <= 0 || heightCm <= 0) {
+                showAlert('น้ำหนักและส่วนสูงต้องเป็นตัวเลขที่มากกว่า 0 นะครับ');
+                return;
+            }
+
+            if (weight > 500 || heightCm < 30 || heightCm > 300) {
+                showAlert('ค่าที่กรอกดูไม่สมเหตุสมผล ลองตรวจสอบตัวเลขอีกครั้งนะ');
+                return;
+            }
+
+            // 2. คำนวณสูตร BMI = น้ำหนัก (kg) / [ส่วนสูง (cm) / 100]^2
+            const heightM = heightCm / 100;
+            const bmi = weight / (heightM * heightM);
+            const bmiFormatted = bmi.toFixed(2); // ทศนิยม 2 ตำแหน่ง
+
+            // 3. วิเคราะห์เกณฑ์ BMI (อ้างอิงเกณฑ์คนเอเชีย/กรมอนามัย)
+            let category = '';
+            let description = '';
+            let badgeText = '';
+            let badgeColor = '';
+            let textColor = '';
+            let svgKey = '';
+            let pointerPercent = 0; // ตำแหน่งบนแถบสี 0 - 100%
+
+            if (bmi < 18.5) {
+                category = 'น้ำหนักน้อย / ผอม';
+                badgeText = 'ผอมไปนิด 🤍';
+                badgeColor = 'bg-sky-200 text-sky-900 border-sky-400';
+                textColor = 'text-sky-600';
+                description = 'น้องเหมียวเป็นห่วงนะ! ลองทานอาหารที่มีประโยชน์ให้ครบ 5 หมู่ และออกกำลังกายสร้างกล้ามเนื้อเพิ่มอีกนิดนะเมี๊ยว';
+                svgKey = 'underweight';
+                // คำนวณตำแหน่งช่วง 0% - 20%
+                pointerPercent = Math.max(5, Math.min(19, (bmi / 18.5) * 20));
+            } else if (bmi >= 18.5 && bmi <= 22.9) {
+                category = 'ปกติ (สุขภาพดี สมส่วน)';
+                badgeText = 'หุ่นดีสุดๆ 💚';
+                badgeColor = 'bg-emerald-200 text-emerald-900 border-emerald-400';
+                textColor = 'text-emerald-600';
+                description = 'ยอดเยี่ยมเลย! น้ำหนักและส่วนสูงสมดุลกันมาก รักษาสุขภาพและทานอาหารดีๆ แบบนี้ต่อไปนะเมี๊ยว~';
+                svgKey = 'normal';
+                // คำนวณตำแหน่งช่วง 20% - 40%
+                pointerPercent = 20 + ((bmi - 18.5) / (22.9 - 18.5)) * 20;
+            } else if (bmi >= 23.0 && bmi <= 24.9) {
+                category = 'ท้วม / เริ่มมีน้ำหนักเกิน';
+                badgeText = 'จ้ำม่ำน่ารัก 🧡';
+                badgeColor = 'bg-yellow-200 text-yellow-900 border-yellow-400';
+                textColor = 'text-amber-600';
+                description = 'เริ่มมีแก้มยุ้ยเหมือนแมวส้มแล้ว! ลองลดขนมหวาน ของทอด และขยับร่างกายเพิ่มขึ้นอีกหน่อยจะเป๊ะมากเลย';
+                svgKey = 'overweight';
+                // คำนวณตำแหน่งช่วง 40% - 60%
+                pointerPercent = 40 + ((bmi - 23.0) / (24.9 - 23.0)) * 20;
+            } else if (bmi >= 25.0 && bmi <= 29.9) {
+                category = 'อ้วน / โรคอ้วนระดับ 1';
+                badgeText = 'อ้วนกลม 🖤';
+                badgeColor = 'bg-orange-200 text-orange-900 border-orange-400';
+                textColor = 'text-orange-600';
+                description = 'น้ำหนักเกินเกณฑ์มาตรฐานแล้วนะ มาเริ่มควบคุมอาหารและออกกำลังกายสม่ำเสมอ เพื่อสุขภาพที่แข็งแรงกันเถอะ!';
+                svgKey = 'obese1';
+                // คำนวณตำแหน่งช่วง 60% - 80%
+                pointerPercent = 60 + ((bmi - 25.0) / (29.9 - 25.0)) * 20;
+            } else {
+                category = 'อ้วนมาก / โรคอ้วนระดับ 2';
+                badgeText = 'บิ๊กเบิ้ม ❤️';
+                badgeColor = 'bg-rose-200 text-rose-900 border-rose-400';
+                textColor = 'text-rose-600';
+                description = 'เสี่ยงต่อปัญหาสุขภาพสูงมาก แนะนำให้ปรึกษาแพทย์หรือผู้เชี่ยวชาญเพื่อวางแผนดูแลสุขภาพอย่างปลอดภัยนะเมี๊ยว';
+                svgKey = 'obese2';
+                // คำนวณตำแหน่งช่วง 80% - 96%
+                pointerPercent = Math.min(96, 80 + ((bmi - 30.0) / 10) * 16);
+            }
+
+            // 4. อัปเดตการแสดงผลบนหน้าจอ
+            document.getElementById('bmi-value').textContent = bmiFormatted;
+            
+            const catEl = document.getElementById('bmi-category');
+            catEl.textContent = category;
+            catEl.className = `font-title font-bold text-lg sm:text-xl mt-1 ${textColor}`;
+
+            document.getElementById('bmi-description').textContent = description;
+
+            const badgeEl = document.getElementById('status-badge');
+            badgeEl.textContent = badgeText;
+            badgeEl.className = `text-xs font-bold px-3 py-1 rounded-full border ${badgeColor}`;
+
+            // เปลี่ยนรูปภาพการ์ตูนน้องแมว
+            const avatarContainer = document.getElementById('cat-avatar-container');
+            avatarContainer.innerHTML = catSVGs[svgKey];
+
+            // เลื่อนตัวชี้บนแถบสี BMI
+            const pointerEl = document.getElementById('bmi-pointer');
+            pointerEl.style.left = `${pointerPercent}%`;
+            pointerEl.classList.remove('opacity-0');
+            pointerEl.classList.add('opacity-100');
+        }
+
+        // ฟังก์ชันล้างข้อมูล (Reset)
+        function resetForm() {
+            document.getElementById('weight').value = '';
+            document.getElementById('height').value = '';
+            document.getElementById('bmi-value').textContent = '--.--';
+            
+            const catEl = document.getElementById('bmi-category');
+            catEl.textContent = 'พร้อมคำนวณแล้วเมี๊ยว!';
+            catEl.className = 'font-title font-bold text-lg sm:text-xl text-pink-600 mt-1';
+
+            document.getElementById('bmi-description').innerHTML = 'กรอกน้ำหนักและส่วนสูงด้านซ้าย แล้วกดปุ่ม <strong class="text-pink-600">"เริ่มคำนวณ"</strong> เพื่อดูผลลัพธ์สุขภาพของคุณได้เลย';
+            
+            const badgeEl = document.getElementById('status-badge');
+            badgeEl.textContent = 'รอคำนวณ...';
+            badgeEl.className = 'text-xs font-bold px-3 py-1 rounded-full bg-pastel-yellow text-choco-dark border border-choco-dark/20';
+
+            const pointerEl = document.getElementById('bmi-pointer');
+            pointerEl.classList.remove('opacity-100');
+            pointerEl.classList.add('opacity-0');
+        }
+
+        // ฟังก์ชันเปิด/ปิดหน้าต่างตารางเกณฑ์ BMI
+        function toggleModal(show) {
+            const modal = document.getElementById('criteria-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // รองรับการกดปุ่ม Enter ในช่องกรอกข้อมูลเพื่อคำนวณทันที
+        document.getElementById('weight').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('height').focus();
+        });
+        document.getElementById('height').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') calculateBMI();
+        });
+    </script>
+</body>
+</html>
